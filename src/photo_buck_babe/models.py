@@ -49,3 +49,5 @@ class AlbumModel:
     baby_name: str
     birth_date: datetime
     sections: list[AlbumSection] = field(default_factory=list)
+    cover_image: Optional[AnalyzedImage] = None
+    intro_text: str = ""
