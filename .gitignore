@@ -1,24 +1,51 @@
+# Python
 __pycache__/
 *.py[cod]
-.venv/
-venv/
+*$py.class
+*.so
 *.egg-info/
-build/
 dist/
+build/
+.eggs/
 .pytest_cache/
 .ruff_cache/
 .mypy_cache/
 .coverage
 htmlcov/
 
-# Segredos e credenciais
+# Virtual environment
+venv/
+.venv/
+env/
+
+# Environment variables
 .env
+.env.local
+
+# Google OAuth credentials
 credentials.json
 token.json
 token.pickle
 
-# Dados locais
+# IDE
+.vscode/
+.idea/
+*.swp
+*.swo
+
+# OS
+.DS_Store
+Thumbs.db
+
+# Cache
+.cache/
 cache/
+images_cache/
+
+# Output
 output/
+*.pdf
+
+# Logs
 logs/
 *.log
