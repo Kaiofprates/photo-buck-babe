@@ -117,3 +117,27 @@ def age_label(birth: datetime, when: datetime) -> str:
     if rest:
         label += f" e {rest} {'Mês' if rest == 1 else 'Meses'}"
     return label
+
+
+def format_age(birth: datetime, when: datetime) -> str:
+    """Idade exata em linguagem natural, ex.: '3 meses e 2 semanas' (T-019)."""
+    birth, when = to_utc(birth), to_utc(when)
+    if when < birth:
+        return "antes do nascimento"
+    months = age_in_months(birth, when)
+    # Início do mês-idade corrente, para contar as semanas restantes.
+    y, m = divmod(birth.month - 1 + months, 12)
+    try:
+        anchor = birth.replace(year=birth.year + y, month=m + 1)
+    except ValueError:  # ex.: nascido dia 31 e mês de destino tem 30 dias
+        anchor = birth.replace(year=birth.year + y, month=m + 1, day=28)
+    weeks = (when - anchor).days // 7
+    if months == 0:
+        if weeks == 0:
+            days = (when - birth).days
+            return f"{days} {'dia' if days == 1 else 'dias'}"
+        return f"{weeks} {'semana' if weeks == 1 else 'semanas'}"
+    parts = [f"{months} {'mês' if months == 1 else 'meses'}"]
+    if weeks:
+        parts.append(f"{weeks} {'semana' if weeks == 1 else 'semanas'}")
+    return " e ".join(parts)

@@ -16,6 +16,9 @@ class Settings:
     gemini_api_key: str | None
     drive_credentials_path: Path
     drive_token_path: Path
+    gemini_vision_model: str
+    gemini_text_model: str
+    gemini_requests_per_minute: int
     default_theme: str
     max_images_per_album: int
     cache_dir: Path
@@ -38,11 +41,21 @@ def load_settings(env_file: str | os.PathLike | None = None) -> Settings:
     if max_images < 1:
         raise ConfigError("MAX_IMAGES_PER_ALBUM deve ser >= 1.")
 
+    try:
+        rpm = int(os.getenv("GEMINI_REQUESTS_PER_MINUTE", "30"))
+    except ValueError as exc:
+        raise ConfigError("GEMINI_REQUESTS_PER_MINUTE deve ser um inteiro.") from exc
+    if rpm < 1:
+        raise ConfigError("GEMINI_REQUESTS_PER_MINUTE deve ser >= 1.")
+
     log_file = os.getenv("LOG_FILE", "logs/photo_buck_babe.log")
     return Settings(
         gemini_api_key=os.getenv("GEMINI_API_KEY"),
         drive_credentials_path=Path(os.getenv("GOOGLE_DRIVE_CREDENTIALS_PATH", "credentials.json")),
         drive_token_path=Path(os.getenv("GOOGLE_DRIVE_TOKEN_PATH", "token.json")),
+        gemini_vision_model=os.getenv("GEMINI_VISION_MODEL", "gemini-2.5-flash"),
+        gemini_text_model=os.getenv("GEMINI_TEXT_MODEL", "gemini-2.5-flash"),
+        gemini_requests_per_minute=rpm,
         default_theme=os.getenv("DEFAULT_THEME", "pastel_blue"),
         max_images_per_album=max_images,
         cache_dir=Path(os.getenv("CACHE_DIR", "cache")),

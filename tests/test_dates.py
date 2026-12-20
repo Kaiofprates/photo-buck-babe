@@ -57,3 +57,15 @@ def test_age_months_and_labels():
     assert f((2023, 2, 28)) == "Recém-nascido"  # dia 28 < 31: ainda não fez 1 mês
     assert f((2024, 2, 28)) == "1 Ano"
     assert f((2024, 5, 31)) == "1 Ano e 4 Meses"
+
+
+def test_format_age():
+    birth = datetime(2023, 1, 10, tzinfo=UTC)
+    f = lambda *d: dates.format_age(birth, datetime(*d, tzinfo=UTC))
+    assert f(2023, 1, 10) == "0 dias"
+    assert f(2023, 1, 11) == "1 dia"
+    assert f(2023, 1, 24) == "2 semanas"
+    assert f(2023, 4, 24) == "3 meses e 2 semanas"
+    assert f(2023, 2, 10) == "1 mês"
+    assert f(2022, 1, 1) == "antes do nascimento"
+    assert dates.format_age(datetime(2023, 1, 31, tzinfo=UTC), datetime(2023, 3, 31, tzinfo=UTC)) == "2 meses"
