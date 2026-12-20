@@ -6,4 +6,4 @@ CLI em Python que transforma uma pasta de fotos do Google Drive em um álbum PDF
 - Backlog: [docs/TASKS.md](docs/TASKS.md)
 - Setup: [docs/SETUP.md](docs/SETUP.md)
 
-Status: Épico 1 (setup e infraestrutura) em andamento.
+Status: Épicos 1 (setup) e 2 (conector Google Drive) concluídos.
