@@ -163,7 +163,7 @@ def cover_page(album: AlbumModel, store: ImageStore) -> str:
     return (
         '<section class="page cover">'
         f"<h1>{esc(album.baby_name)}</h1>"
-        '<div class="sub">Álbum de memórias</div>'
+        f'<div class="sub">{esc(album.subtitle)}</div>'
         f"{photo or ''}"
         f'<div class="date">{esc(format_date_pt(album.birth_date))}</div>'
         "</section>"
@@ -331,14 +331,14 @@ def render(
     album: AlbumModel,
     output_path: str | Path,
     *,
-    theme: str = "pastel_blue",
+    theme: "str | Theme" = "pastel_blue",
     page_size: str = "square_30",
     include_timeline: bool = True,
     fonts_dir: str | Path | None = None,
     generated_on: datetime | None = None,
 ) -> bool:
     """Contrato do SDD: gera o PDF e devolve True; levanta PDFGenerationError em falha."""
-    theme_obj = get_theme(theme)  # ConfigError antes de qualquer trabalho
+    theme_obj = theme if isinstance(theme, Theme) else get_theme(theme)  # ConfigError antes de qualquer trabalho
     size = get_page_size(page_size)
     if not album.sections:
         raise PDFGenerationError("Álbum sem fotos: nada para renderizar")
