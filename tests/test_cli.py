@@ -2,11 +2,10 @@ from pathlib import Path
 
 import pytest
 from click.testing import CliRunner
+from conftest import FakeAnalyzer, FakeConnector
 
 from photo_buck_babe import cli as cli_mod
 from photo_buck_babe.exceptions import GoogleDriveError
-
-from conftest import FakeAnalyzer, FakeConnector
 
 
 @pytest.fixture
@@ -25,22 +24,49 @@ def invoke(runner, *args):
 
 
 def test_build_with_options(runner, tmp_path):
-    r = invoke(runner, "build", "--folder-id", "pasta", "--name", "Ana", "--birth", "2023-01-10",
-               "--output", "o.pdf", "--theme", "cream", "--page-size", "a4")
+    r = invoke(
+        runner,
+        "build",
+        "--folder-id",
+        "pasta",
+        "--name",
+        "Ana",
+        "--birth",
+        "2023-01-10",
+        "--output",
+        "o.pdf",
+        "--theme",
+        "cream",
+        "--page-size",
+        "a4",
+    )
     assert r.exit_code == 0, r.output
     assert "Álbum gerado: o.pdf" in r.output and Path("o.pdf").read_bytes().startswith(b"%PDF")
 
 
 def test_build_with_config_file_and_cli_override(runner):
-    Path("a.yaml").write_text("baby_name: Ana\nbirth_date: 2023-01-10\nfolder_id: pasta\noutput: do_arquivo.pdf\n")
+    Path("a.yaml").write_text(
+        "baby_name: Ana\nbirth_date: 2023-01-10\nfolder_id: pasta\noutput: do_arquivo.pdf\n"
+    )
     r = invoke(runner, "build", "--config", "a.yaml", "--output", "da_cli.pdf", "--page-size", "a4")
     assert r.exit_code == 0, r.output
     assert Path("da_cli.pdf").exists() and not Path("do_arquivo.pdf").exists()
 
 
 def test_preview_default_output_name(runner):
-    r = invoke(runner, "build", "--folder-id", "pasta", "--name", "Ana", "--birth", "2023-01-10",
-               "--preview", "--page-size", "a4")
+    r = invoke(
+        runner,
+        "build",
+        "--folder-id",
+        "pasta",
+        "--name",
+        "Ana",
+        "--birth",
+        "2023-01-10",
+        "--preview",
+        "--page-size",
+        "a4",
+    )
     assert r.exit_code == 0, r.output
     assert Path("output/album-preview.pdf").exists()
 
@@ -51,9 +77,15 @@ def test_missing_required_options_gives_clean_error(runner):
     assert "Traceback" not in r.output
 
 
-@pytest.mark.parametrize("args", [
-    ["--birth", "10/01/2023"], ["--theme", "neon"], ["--page-size", "a0"], ["--max-images", "0"],
-])
+@pytest.mark.parametrize(
+    "args",
+    [
+        ["--birth", "10/01/2023"],
+        ["--theme", "neon"],
+        ["--page-size", "a0"],
+        ["--max-images", "0"],
+    ],
+)
 def test_invalid_options_rejected(runner, args):
     r = invoke(runner, "build", "--folder-id", "p", "--name", "Ana", "--birth", "2023-01-10", *args)
     assert r.exit_code == 2

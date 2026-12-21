@@ -36,8 +36,18 @@ PAGE_SIZES: dict[str, tuple[int, int]] = {
 }
 
 MONTHS_PT = [
-    "janeiro", "fevereiro", "março", "abril", "maio", "junho",
-    "julho", "agosto", "setembro", "outubro", "novembro", "dezembro",
+    "janeiro",
+    "fevereiro",
+    "março",
+    "abril",
+    "maio",
+    "junho",
+    "julho",
+    "agosto",
+    "setembro",
+    "outubro",
+    "novembro",
+    "dezembro",
 ]
 
 
@@ -52,7 +62,9 @@ def get_page_size(name: str) -> tuple[int, int]:
     try:
         return PAGE_SIZES[name]
     except KeyError:
-        raise ConfigError(f"Formato desconhecido: {name!r}. Opções: {', '.join(PAGE_SIZES)}") from None
+        raise ConfigError(
+            f"Formato desconhecido: {name!r}. Opções: {', '.join(PAGE_SIZES)}"
+        ) from None
 
 
 def format_date_pt(dt: datetime) -> str:

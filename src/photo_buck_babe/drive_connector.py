@@ -6,9 +6,10 @@ import hashlib
 import logging
 import re
 import time
+from collections.abc import Callable
 from dataclasses import dataclass
 from pathlib import Path
-from typing import Any, Callable
+from typing import Any
 
 from googleapiclient.discovery import build
 from googleapiclient.errors import HttpError
@@ -29,7 +30,9 @@ SUPPORTED_MIME_TYPES = {
 }
 HEIC_MIME_TYPES = {"image/heic", "image/heif"}
 RETRYABLE_STATUS = {429, 500, 502, 503, 504}
-LIST_FIELDS = "nextPageToken, files(id, name, mimeType, size, md5Checksum, createdTime, modifiedTime)"
+LIST_FIELDS = (
+    "nextPageToken, files(id, name, mimeType, size, md5Checksum, createdTime, modifiedTime)"
+)
 
 
 @dataclass(frozen=True)
@@ -43,7 +46,7 @@ class DriveFile:
     modified_time: str | None = None
 
     @classmethod
-    def from_api(cls, raw: dict[str, Any]) -> "DriveFile":
+    def from_api(cls, raw: dict[str, Any]) -> DriveFile:
         size = raw.get("size")
         return cls(
             id=raw["id"],
@@ -84,7 +87,7 @@ class DriveConnector:
         self._sleep = sleep
 
     @classmethod
-    def from_settings(cls, settings: Settings) -> "DriveConnector":
+    def from_settings(cls, settings: Settings) -> DriveConnector:
         creds = get_credentials(settings.drive_credentials_path, settings.drive_token_path)
         service = build("drive", "v3", credentials=creds, cache_discovery=False)
         return cls(service)
@@ -104,7 +107,9 @@ class DriveConnector:
                     raise GoogleDriveError(f"{what}: {exc}") from exc
                 reason = str(exc)
             delay = self._backoff_base * (2**attempt)
-            logger.warning("%s falhou (%s); tentativa %d em %.1fs", what, reason, attempt + 2, delay)
+            logger.warning(
+                "%s falhou (%s); tentativa %d em %.1fs", what, reason, attempt + 2, delay
+            )
             self._sleep(delay)
         raise AssertionError("inalcançável")  # pragma: no cover
 
@@ -183,7 +188,9 @@ class DriveConnector:
             self._download_raw(file, final)
         return final
 
-    def download_folder(self, folder_id: str, dest_dir: str | Path, *, force: bool = False) -> list[str]:
+    def download_folder(
+        self, folder_id: str, dest_dir: str | Path, *, force: bool = False
+    ) -> list[str]:
         """Contrato do SDD: baixa todas as imagens da pasta e devolve os caminhos locais."""
         dest = Path(dest_dir)
         files = self.list_images(folder_id)
@@ -201,7 +208,7 @@ class DriveConnector:
 
 
 def _md5(path: Path) -> str:
-    h = hashlib.md5()  # noqa: S324 - checksum de integridade, não segurança
+    h = hashlib.md5()
     with path.open("rb") as fh:
         for chunk in iter(lambda: fh.read(1 << 20), b""):
             h.update(chunk)
@@ -224,6 +231,6 @@ def convert_heic_to_jpg(src: Path, dst: Path, quality: int = 92) -> None:
             if exif:
                 kwargs["exif"] = exif
             rgb.save(dst, "JPEG", **kwargs)
-    except Exception as exc:  # noqa: BLE001 - formatos corrompidos variam
+    except Exception as exc:
         dst.unlink(missing_ok=True)
         raise GoogleDriveError(f"Falha ao converter {src.name}: {exc}") from exc

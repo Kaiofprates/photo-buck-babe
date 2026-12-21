@@ -4,14 +4,14 @@ from pathlib import Path
 import pytest
 
 pytest.importorskip("weasyprint")
-from weasyprint import HTML  # noqa: E402
+import importlib.util
 
-from photo_buck_babe import pdf_generator as pg  # noqa: E402
-from photo_buck_babe.exceptions import ConfigError, PDFGenerationError  # noqa: E402
-from photo_buck_babe.models import AlbumModel, PageLayout  # noqa: E402
-from photo_buck_babe.pdf_themes import get_page_size, get_theme  # noqa: E402
+from weasyprint import HTML
 
-import importlib.util  # noqa: E402
+from photo_buck_babe import pdf_generator as pg
+from photo_buck_babe.exceptions import ConfigError, PDFGenerationError
+from photo_buck_babe.models import AlbumModel, PageLayout
+from photo_buck_babe.pdf_themes import get_page_size, get_theme
 
 _spec = importlib.util.spec_from_file_location(
     "make_sample_album", Path(__file__).parent.parent / "scripts" / "make_sample_album.py"
@@ -26,8 +26,14 @@ def page_count(album, tmp_path, **kw):
     work = tmp_path / "work"
     work.mkdir(exist_ok=True)
     store = pg.ImageStore(work)
-    doc = pg.build_html(album, store, theme=get_theme("pastel_blue"), size=get_page_size("square_30"),
-                        generated_on=NOW, **kw)
+    doc = pg.build_html(
+        album,
+        store,
+        theme=get_theme("pastel_blue"),
+        size=get_page_size("square_30"),
+        generated_on=NOW,
+        **kw,
+    )
     return len(HTML(string=doc, base_url=str(work)).render().pages), doc
 
 
@@ -91,15 +97,21 @@ def test_page_with_no_readable_photo_disappears(album, tmp_path):
 @pytest.mark.parametrize("size", ["a4", "a4_landscape", "square_30", "square_21"])
 @pytest.mark.parametrize("theme", ["pastel_blue", "pastel_pink", "pastel_green", "cream"])
 def test_all_themes_and_sizes_render(album, tmp_path, size, theme):
-    assert pg.render(album, tmp_path / f"{theme}-{size}.pdf", theme=theme, page_size=size, generated_on=NOW)
+    assert pg.render(
+        album, tmp_path / f"{theme}-{size}.pdf", theme=theme, page_size=size, generated_on=NOW
+    )
 
 
 def test_split_orientation(tmp_path, album):
     store = pg.ImageStore(tmp_path)
-    portrait = [i for s in album.sections for p in s.pages for i in p.images if i.drive_id in ("p1", "p4")]
+    portrait = [
+        i for s in album.sections for p in s.pages for i in p.images if i.drive_id in ("p1", "p4")
+    ]
     html_p = pg.photo_page(store, PageLayout("split_2", portrait[:2], None))
     assert "split-row" in html_p
-    land = [i for s in album.sections for p in s.pages for i in p.images if i.drive_id in ("p3", "p10")]
+    land = [
+        i for s in album.sections for p in s.pages for i in p.images if i.drive_id in ("p3", "p10")
+    ]
     assert "split-col" in pg.photo_page(store, PageLayout("split_2", land[:2], None))
 
 
@@ -108,3 +120,13 @@ def test_fonts_dir_generates_font_face(tmp_path):
     css = pg.build_css(get_theme("cream"), 210, 297, fonts_dir=tmp_path)
     assert '@font-face { font-family: "Dancing"' in css
     assert "font-face" not in pg.build_css(get_theme("cream"), 210, 297)
+
+
+def test_rendered_pdf_has_expected_pages_and_size(album, tmp_path):
+    pypdf = pytest.importorskip("pypdf")
+    out = tmp_path / "a.pdf"
+    pg.render(album, out, page_size="a4", generated_on=NOW)
+    reader = pypdf.PdfReader(str(out))
+    assert len(reader.pages) == 14
+    w, h = (float(x) for x in reader.pages[0].mediabox[2:])
+    assert (round(w / 72 * 25.4), round(h / 72 * 25.4)) == (210, 297)

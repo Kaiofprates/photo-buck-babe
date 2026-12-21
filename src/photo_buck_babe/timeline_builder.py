@@ -5,7 +5,7 @@ from __future__ import annotations
 import logging
 from collections import defaultdict
 from datetime import datetime
-from typing import Any, Optional
+from typing import Any
 
 from PIL import Image, UnidentifiedImageError
 
@@ -70,7 +70,7 @@ def select_best(
     dup_distance: int = 5,
     _hashes: dict[str, int | None] | None = None,
 ) -> list[AnalyzedImage]:
-    """Descarta fotos fracas e quase duplicadas e limita a quantidade, mantendo a ordem cronológica."""
+    """Descarta fotos fracas e duplicadas, limita a quantidade e mantém a ordem cronológica."""
     hashes = _hashes if _hashes is not None else {}
 
     def h(img: AnalyzedImage) -> int | None:
@@ -114,7 +114,7 @@ def _flush(buffer: list[AnalyzedImage]) -> list[PageLayout]:
 
 
 def layout_pages(images: list[AnalyzedImage]) -> list[PageLayout]:
-    """Destaques viram página inteira; as demais fotos são agrupadas em grades, sem trocar a ordem."""
+    """Destaques ganham página inteira; as demais vão para grades, sem trocar a ordem."""
     pages: list[PageLayout] = []
     buffer: list[AnalyzedImage] = []
     for img in images:
@@ -152,7 +152,7 @@ def build_album(
     baby_name: str,
     dob: datetime,
     images: list[AnalyzedImage],
-    analyzer: Optional[Any] = None,
+    analyzer: Any | None = None,
     *,
     max_images: int = 100,
     max_per_section: int = 12,
@@ -164,8 +164,11 @@ def build_album(
     selected_by_month: dict[int, list[AnalyzedImage]] = {}
     for month, imgs in group_by_period(images, dob).items():
         chosen = select_best(
-            imgs, max_count=max_per_section, min_quality=min_quality,
-            dup_distance=dup_distance, _hashes=hashes,
+            imgs,
+            max_count=max_per_section,
+            min_quality=min_quality,
+            dup_distance=dup_distance,
+            _hashes=hashes,
         )
         if chosen:
             selected_by_month[month] = chosen
@@ -174,7 +177,8 @@ def build_album(
     all_selected = [i for imgs in selected_by_month.values() for i in imgs]
     if len(all_selected) > max_images:
         keep = {
-            id(i) for i in sorted(all_selected, key=lambda i: (-score(i), i.date_taken))[:max_images]
+            id(i)
+            for i in sorted(all_selected, key=lambda i: (-score(i), i.date_taken))[:max_images]
         }
         selected_by_month = {
             m: [i for i in imgs if id(i) in keep] for m, imgs in selected_by_month.items()
@@ -197,9 +201,11 @@ def build_album(
     # Capa: melhor foto do período mais antigo (SDD, seção 7).
     cover = None
     if selected_by_month:
-        first_month = next(m for m in selected_by_month if m >= 0) if any(
-            m >= 0 for m in selected_by_month
-        ) else next(iter(selected_by_month))
+        first_month = (
+            next(m for m in selected_by_month if m >= 0)
+            if any(m >= 0 for m in selected_by_month)
+            else next(iter(selected_by_month))
+        )
         cover = max(selected_by_month[first_month], key=score)
 
     album = AlbumModel(baby_name=baby_name, birth_date=dob, sections=sections, cover_image=cover)

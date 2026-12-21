@@ -2,7 +2,6 @@ import random
 import zlib
 from datetime import datetime, timedelta, timezone
 
-import pytest
 from PIL import Image
 
 from photo_buck_babe.exceptions import GeminiError
@@ -29,10 +28,20 @@ def noise_image(path, seed, brightness=0):
 
 
 def mk(tmp_path, name, when, quality=6, milestone=None, seed=None, brightness=0, caption="legenda"):
-    path = noise_image(tmp_path / f"{name}.jpg", seed if seed is not None else zlib.crc32(name.encode()), brightness)
+    path = noise_image(
+        tmp_path / f"{name}.jpg",
+        seed if seed is not None else zlib.crc32(name.encode()),
+        brightness,
+    )
     return AnalyzedImage(
-        file_path=path, drive_id=name, date_taken=when, width=32, height=32,
-        caption=caption, quality_score=quality, milestone=milestone,
+        file_path=path,
+        drive_id=name,
+        date_taken=when,
+        width=32,
+        height=32,
+        caption=caption,
+        quality_score=quality,
+        milestone=milestone,
     )
 
 
@@ -49,14 +58,18 @@ def test_sort_with_ties_is_deterministic(tmp_path):
 
 
 def test_group_by_period(tmp_path):
-    imgs = [mk(tmp_path, "m2", day(65), seed=1), mk(tmp_path, "pre", BIRTH - timedelta(days=30), seed=2),
-            mk(tmp_path, "nb", day(3), seed=3), mk(tmp_path, "m1", day(40), seed=4)]
+    imgs = [
+        mk(tmp_path, "m2", day(65), seed=1),
+        mk(tmp_path, "pre", BIRTH - timedelta(days=30), seed=2),
+        mk(tmp_path, "nb", day(3), seed=3),
+        mk(tmp_path, "m1", day(40), seed=4),
+    ]
     assert list(group_by_period(imgs, BIRTH)) == [-1, 0, 1, 2]
 
 
 def test_dhash_detects_near_duplicates(tmp_path):
     a = noise_image(tmp_path / "a.jpg", 1)
-    b = noise_image(tmp_path / "b.jpg", 1, brightness=8)   # mesma cena, exposição diferente
+    b = noise_image(tmp_path / "b.jpg", 1, brightness=8)  # mesma cena, exposição diferente
     c = noise_image(tmp_path / "c.jpg", 99)
     assert bin(dhash(a) ^ dhash(b)).count("1") <= 5
     assert bin(dhash(a) ^ dhash(c)).count("1") > 5
@@ -120,7 +133,7 @@ def test_build_album_end_to_end(tmp_path):
     album = build_album("Ana", BIRTH, imgs, an)
     assert [s.title for s in album.sections] == ["Recém-nascido", "Com 1 Mês"]
     assert album.sections[0].intro_text == "Texto de Recém-nascido"
-    assert album.cover_image.drive_id == "nb2"          # melhor foto (marco) do período mais antigo
+    assert album.cover_image.drive_id == "nb2"  # melhor foto (marco) do período mais antigo
     assert album.intro_text == "Texto de nossa jornada até aqui"
     assert ("Recém-nascido", ["primeiro banho"], "Ana") in an.calls
     assert sum(len(p.images) for s in album.sections for p in s.pages) == 4
@@ -133,7 +146,9 @@ def test_build_album_without_analyzer_or_when_it_fails(tmp_path):
 
 
 def test_build_album_global_limit_drops_worst(tmp_path):
-    imgs = [mk(tmp_path, f"i{n}", day(n * 35), quality=q, seed=n) for n, q in enumerate([9, 5, 8, 4, 7])]
+    imgs = [
+        mk(tmp_path, f"i{n}", day(n * 35), quality=q, seed=n) for n, q in enumerate([9, 5, 8, 4, 7])
+    ]
     album = build_album("Ana", BIRTH, imgs, max_images=3)
     kept = {i.drive_id for s in album.sections for p in s.pages for i in p.images}
     assert kept == {"i0", "i2", "i4"}

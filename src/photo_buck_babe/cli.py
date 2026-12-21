@@ -64,8 +64,12 @@ def auth(settings: Settings) -> None:
 
 @cli.command()
 @click.argument("folder_id")
-@click.option("--dest", type=click.Path(path_type=Path), default=None,
-              help="Pasta de destino (padrão: <cache>/images/<folder_id>).")
+@click.option(
+    "--dest",
+    type=click.Path(path_type=Path),
+    default=None,
+    help="Pasta de destino (padrão: <cache>/images/<folder_id>).",
+)
 @click.option("--force-download", is_flag=True, help="Baixa de novo mesmo com cache.")
 @click.pass_obj
 def download(settings: Settings, folder_id: str, dest: Path | None, force_download: bool) -> None:
@@ -76,30 +80,57 @@ def download(settings: Settings, folder_id: str, dest: Path | None, force_downlo
 
 
 @cli.command()
-@click.option("--config", "config_file", type=click.Path(path_type=Path), help="Arquivo YAML/JSON do álbum.")
+@click.option(
+    "--config", "config_file", type=click.Path(path_type=Path), help="Arquivo YAML/JSON do álbum."
+)
 @click.option("--folder-id", help="ID da pasta do Google Drive.")
 @click.option("--name", "baby_name", help="Nome do bebê.")
 @click.option("--birth", callback=_birth_param, help="Data de nascimento (AAAA-MM-DD).")
-@click.option("--output", type=click.Path(path_type=Path), help="PDF de saída (padrão: output/album.pdf).")
+@click.option(
+    "--output", type=click.Path(path_type=Path), help="PDF de saída (padrão: output/album.pdf)."
+)
 @click.option("--theme", type=click.Choice(sorted(THEMES)), help="Tema de cores.")
 @click.option("--page-size", type=click.Choice(sorted(PAGE_SIZES)), help="Formato da página.")
 @click.option("--title", help="Subtítulo da capa.")
 @click.option("--max-images", type=click.IntRange(min=1), help="Limite de fotos no álbum.")
 @click.option("--fonts-dir", type=click.Path(path_type=Path, exists=True, file_okay=False))
 @click.option("--no-timeline", is_flag=True, help="Não inclui a página de marcos.")
-@click.option("--preview", is_flag=True, help=f"Usa só {PREVIEW_PHOTOS} fotos, para um teste rápido.")
+@click.option(
+    "--preview", is_flag=True, help=f"Usa só {PREVIEW_PHOTOS} fotos, para um teste rápido."
+)
 @click.option("--force-download", is_flag=True, help="Baixa de novo mesmo com cache.")
 @click.option("--reanalyze", is_flag=True, help="Refaz a análise do Gemini mesmo com cache.")
 @click.pass_obj
-def build(settings: Settings, config_file, folder_id, baby_name, birth, output, theme,
-          page_size, title, max_images, fonts_dir, no_timeline, preview, force_download,
-          reanalyze) -> None:
+def build(
+    settings: Settings,
+    config_file,
+    folder_id,
+    baby_name,
+    birth,
+    output,
+    theme,
+    page_size,
+    title,
+    max_images,
+    fonts_dir,
+    no_timeline,
+    preview,
+    force_download,
+    reanalyze,
+) -> None:
     """Gera o álbum PDF completo. Opções de linha de comando prevalecem sobre o arquivo."""
     try:
         cfg: AlbumConfig = load_album_config(config_file).merged(
-            folder_id=folder_id, baby_name=baby_name, birth_date=birth, output=output,
-            theme=theme, page_size=page_size, title=title, max_images=max_images,
-            fonts_dir=fonts_dir, include_timeline=False if no_timeline else None,
+            folder_id=folder_id,
+            baby_name=baby_name,
+            birth_date=birth,
+            output=output,
+            theme=theme,
+            page_size=page_size,
+            title=title,
+            max_images=max_images,
+            fonts_dir=fonts_dir,
+            include_timeline=False if no_timeline else None,
         )
         validate(cfg)
         cfg.require("folder_id", "baby_name", "birth_date")
@@ -108,22 +139,35 @@ def build(settings: Settings, config_file, folder_id, baby_name, birth, output, 
         result = run_pipeline(
             connector=_make_connector(settings),
             analyzer=analyzer,
-            folder_id=cfg.folder_id, baby_name=cfg.baby_name, birth_date=cfg.birth_date,
-            output=out, cache_dir=settings.cache_dir, theme=cfg.resolve_theme(),
-            page_size=cfg.page_size, subtitle=cfg.title, include_timeline=cfg.include_timeline,
-            fonts_dir=cfg.fonts_dir, max_images=cfg.max_images or settings.max_images_per_album,
-            preview=preview, force_download=force_download, reanalyze=reanalyze,
+            folder_id=cfg.folder_id,
+            baby_name=cfg.baby_name,
+            birth_date=cfg.birth_date,
+            output=out,
+            cache_dir=settings.cache_dir,
+            theme=cfg.resolve_theme(),
+            page_size=cfg.page_size,
+            subtitle=cfg.title,
+            include_timeline=cfg.include_timeline,
+            fonts_dir=cfg.fonts_dir,
+            max_images=cfg.max_images or settings.max_images_per_album,
+            preview=preview,
+            force_download=force_download,
+            reanalyze=reanalyze,
         )
     except PhotoBuckError as exc:
         logger.debug("Falha no build", exc_info=True)
         raise click.ClickException(str(exc)) from exc
 
     click.echo(f"Álbum gerado: {result.output}")
-    click.echo(f"  {result.in_album} fotos no álbum ({result.listed} na pasta, "
-               f"{result.downloaded} baixadas, {result.analyzed} analisadas pela IA)")
+    click.echo(
+        f"  {result.in_album} fotos no álbum ({result.listed} na pasta, "
+        f"{result.downloaded} baixadas, {result.analyzed} analisadas pela IA)"
+    )
     if result.skipped:
-        click.echo(f"  {len(result.skipped)} ignorada(s): {', '.join(result.skipped[:5])}"
-                   + (" ..." if len(result.skipped) > 5 else ""))
+        click.echo(
+            f"  {len(result.skipped)} ignorada(s): {', '.join(result.skipped[:5])}"
+            + (" ..." if len(result.skipped) > 5 else "")
+        )
 
 
 def main() -> None:

@@ -4,7 +4,6 @@ from __future__ import annotations
 
 from dataclasses import dataclass, field
 from datetime import datetime
-from typing import Optional
 
 
 @dataclass(kw_only=True)
@@ -15,25 +14,25 @@ class ImageInfo:
     width: int
     height: int
     date_source: str = "exif"  # exif | filename | drive
-    location: Optional[str] = None
-    latitude: Optional[float] = None
-    longitude: Optional[float] = None
-    camera: Optional[str] = None
-    format: Optional[str] = None
+    location: str | None = None
+    latitude: float | None = None
+    longitude: float | None = None
+    camera: str | None = None
+    format: str | None = None
 
 
 @dataclass(kw_only=True)
 class AnalyzedImage(ImageInfo):
     caption: str
     quality_score: int  # 1 a 10
-    milestone: Optional[str] = None
+    milestone: str | None = None
 
 
 @dataclass
 class PageLayout:
     layout_type: str  # hero | split_2 | grid_4 | collage
     images: list[AnalyzedImage]
-    page_text: Optional[str] = None
+    page_text: str | None = None
 
 
 @dataclass
@@ -49,6 +48,6 @@ class AlbumModel:
     baby_name: str
     birth_date: datetime
     sections: list[AlbumSection] = field(default_factory=list)
-    cover_image: Optional[AnalyzedImage] = None
+    cover_image: AnalyzedImage | None = None
     intro_text: str = ""
     subtitle: str = "Álbum de memórias"

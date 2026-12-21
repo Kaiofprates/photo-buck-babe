@@ -1,20 +1,25 @@
 from datetime import datetime, timezone
-from pathlib import Path
 
 import pytest
+from conftest import FakeAnalyzer, FakeConnector
 
 from photo_buck_babe.exceptions import GeminiError, GoogleDriveError, MetadataError
 from photo_buck_babe.pipeline import AnalysisCache, run_pipeline, sample_evenly
-
-from conftest import FakeAnalyzer, FakeConnector
 
 BIRTH = datetime(2023, 1, 10, tzinfo=timezone.utc)
 
 
 def run(tmp_path, connector, analyzer, **kw):
-    args = dict(connector=connector, analyzer=analyzer, folder_id="pasta", baby_name="Ana",
-                birth_date=BIRTH, output=tmp_path / "out" / "a.pdf", cache_dir=tmp_path / "cache",
-                show_progress=False)
+    args = dict(
+        connector=connector,
+        analyzer=analyzer,
+        folder_id="pasta",
+        baby_name="Ana",
+        birth_date=BIRTH,
+        output=tmp_path / "out" / "a.pdf",
+        cache_dir=tmp_path / "cache",
+        show_progress=False,
+    )
     args.update(kw)
     return run_pipeline(**args)
 
@@ -32,7 +37,9 @@ def test_preview_processes_only_ten_photos(tmp_path, connector, analyzer):
 
 
 def test_sample_evenly_covers_whole_range():
-    assert sample_evenly(list(range(40)), 10)[0] == 0 and sample_evenly(list(range(40)), 10)[-1] == 39
+    assert (
+        sample_evenly(list(range(40)), 10)[0] == 0 and sample_evenly(list(range(40)), 10)[-1] == 39
+    )
     assert sample_evenly([1, 2], 10) == [1, 2]
 
 
@@ -40,9 +47,9 @@ def test_second_run_uses_download_and_analysis_cache(tmp_path, connector, analyz
     run(tmp_path, connector, analyzer)
     d, a = connector.downloads, analyzer.calls
     run(tmp_path, connector, analyzer)
-    assert (connector.downloads, analyzer.calls) == (d, a)          # nada refeito
+    assert (connector.downloads, analyzer.calls) == (d, a)  # nada refeito
     run(tmp_path, connector, analyzer, reanalyze=True)
-    assert analyzer.calls == 2 * a and connector.downloads == d     # só a IA refeita
+    assert analyzer.calls == 2 * a and connector.downloads == d  # só a IA refeita
 
 
 def test_failed_downloads_are_skipped(tmp_path, analyzer):
@@ -81,4 +88,4 @@ def test_analysis_cache_survives_corruption(tmp_path):
     assert cache.get("x") is None
     cache.put("x", {"quality": 7})
     assert AnalysisCache(p).get("x") == {"quality": 7}
-    AnalysisCache(None).put("y", {})   # sem arquivo: não falha
+    AnalysisCache(None).put("y", {})  # sem arquivo: não falha

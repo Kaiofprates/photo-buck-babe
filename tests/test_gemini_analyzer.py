@@ -32,8 +32,12 @@ def analyzer(script, **kw):
     models = FakeModels(script)
     sleeps = []
     a = GeminiAnalyzer(
-        SimpleNamespace(models=models), vision_model="v", text_model="t",
-        sleep=sleeps.append, clock=lambda: 0.0, **kw,
+        SimpleNamespace(models=models),
+        vision_model="v",
+        text_model="t",
+        sleep=sleeps.append,
+        clock=lambda: 0.0,
+        **kw,
     )
     return a, models, sleeps
 
@@ -49,8 +53,16 @@ def photo(tmp_path):
     return p
 
 
-GOOD = json.dumps({"description": "Bebê rindo", "context": "sala", "caption": "Que sorriso!",
-                   "milestone": "Primeiro Sorriso", "quality": 9, "estimated_age_months": 3})
+GOOD = json.dumps(
+    {
+        "description": "Bebê rindo",
+        "context": "sala",
+        "caption": "Que sorriso!",
+        "milestone": "Primeiro Sorriso",
+        "quality": 9,
+        "estimated_age_months": 3,
+    }
+)
 
 
 def test_analyze_image_ok(photo):
@@ -100,6 +112,7 @@ def test_rate_limit_spaces_calls(photo):
 def test_prepare_image_downsizes_and_strips_exif(photo):
     data = prepare_image(photo)
     import io
+
     img = Image.open(io.BytesIO(data))
     assert max(img.size) <= 1024 and not img.getexif()
 
@@ -111,11 +124,14 @@ def test_prepare_image_bad_file(tmp_path):
         prepare_image(p)
 
 
-@pytest.mark.parametrize("text", [
-    '```json\n{"a": 1}\n```',
-    'Aqui está: {"a": 1} espero que goste',
-    '{"a": 1}',
-])
+@pytest.mark.parametrize(
+    "text",
+    [
+        '```json\n{"a": 1}\n```',
+        'Aqui está: {"a": 1} espero que goste',
+        '{"a": 1}',
+    ],
+)
 def test_parse_json_tolerant(text):
     assert parse_json_response(text) == {"a": 1}
 
@@ -127,8 +143,9 @@ def test_parse_json_invalid(text):
 
 
 def test_normalize_clamps_and_validates():
-    r = normalize_analysis({"quality": 99, "milestone": "voou", "estimated_age_months": -4,
-                            "caption": "x" * 400})
+    r = normalize_analysis(
+        {"quality": 99, "milestone": "voou", "estimated_age_months": -4, "caption": "x" * 400}
+    )
     assert r["quality"] == 10 and r["milestone"] is None and r["estimated_age_months"] is None
     assert len(r["caption"]) <= 150
     assert normalize_analysis({"quality": "abc"})["quality"] == 5
@@ -148,12 +165,16 @@ def test_section_intro_uses_text_model_and_strips_quotes():
 
 
 def test_group_by_theme_drops_invented_and_duplicate_ids():
-    resp = json.dumps({"groups": [
-        {"title": "Parque", "image_ids": ["a", "b", "fantasma"]},
-        {"title": "Banho", "image_ids": ["b", "c"]},   # b já usado
-        {"title": "Vazio", "image_ids": ["zzz"]},
-        {"image_ids": ["c"]},                            # sem título
-    ]})
+    resp = json.dumps(
+        {
+            "groups": [
+                {"title": "Parque", "image_ids": ["a", "b", "fantasma"]},
+                {"title": "Banho", "image_ids": ["b", "c"]},  # b já usado
+                {"title": "Vazio", "image_ids": ["zzz"]},
+                {"image_ids": ["c"]},  # sem título
+            ]
+        }
+    )
     a, _, _ = analyzer([resp])
     photos = [{"id": i, "date": "2023-01-01", "description": i} for i in "abc"]
     assert a.group_by_theme(photos) == [
@@ -161,3 +182,30 @@ def test_group_by_theme_drops_invented_and_duplicate_ids():
         {"title": "Banho", "image_ids": ["c"]},
     ]
     assert a.group_by_theme([]) == []
+
+
+def test_from_settings_requires_key(monkeypatch, tmp_path):
+    from photo_buck_babe.config import load_settings
+    from photo_buck_babe.exceptions import ConfigError
+
+    monkeypatch.delenv("GEMINI_API_KEY", raising=False)
+    with pytest.raises(ConfigError):
+        GeminiAnalyzer.from_settings(load_settings(tmp_path / "x.env"))
+
+
+def test_from_settings_builds_client(monkeypatch, tmp_path):
+    from photo_buck_babe import gemini_analyzer as ga
+    from photo_buck_babe.config import load_settings
+
+    monkeypatch.setenv("GEMINI_API_KEY", "k")
+    monkeypatch.setenv("GEMINI_VISION_MODEL", "modelo-x")
+    made = {}
+    monkeypatch.setattr(ga.genai, "Client", lambda api_key: made.setdefault("key", api_key))
+    a = GeminiAnalyzer.from_settings(load_settings(tmp_path / "x.env"))
+    assert made["key"] == "k" and a._vision_model == "modelo-x"
+
+
+def test_network_error_is_retried(photo):
+    a, models, _ = analyzer([TimeoutError("lento"), GOOD])
+    assert a.analyze_image(photo)["quality"] == 9
+    assert len(models.calls) == 2

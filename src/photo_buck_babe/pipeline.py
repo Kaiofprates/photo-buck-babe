@@ -11,7 +11,7 @@ from typing import Any
 
 from tqdm import tqdm
 
-from .exceptions import GeminiError, GoogleDriveError, MetadataError, PhotoBuckError
+from .exceptions import GeminiError, GoogleDriveError, MetadataError
 from .metadata_extractor import extract_exif
 from .models import AnalyzedImage
 from .pdf_generator import render
@@ -110,9 +110,17 @@ def run_pipeline(
     infos = []
     for f, path in downloaded:
         try:
-            infos.append((f, extract_exif(
-                path, drive_id=f.id, drive_modified=f.modified_time, drive_created=f.created_time,
-            )))
+            infos.append(
+                (
+                    f,
+                    extract_exif(
+                        path,
+                        drive_id=f.id,
+                        drive_modified=f.modified_time,
+                        drive_created=f.created_time,
+                    ),
+                )
+            )
         except MetadataError as exc:
             logger.warning("Pulando %s: %s", f.name, exc)
             result.skipped.append(f.name)
@@ -135,15 +143,19 @@ def run_pipeline(
                 ai_ok += 1
         else:
             ai_ok += 1
-        analyzed.append(AnalyzedImage(
-            **vars(info),
-            caption=analysis.get("caption") or "",
-            quality_score=int(analysis.get("quality") or 5),
-            milestone=analysis.get("milestone"),
-        ))
+        analyzed.append(
+            AnalyzedImage(
+                **vars(info),
+                caption=analysis.get("caption") or "",
+                quality_score=int(analysis.get("quality") or 5),
+                milestone=analysis.get("milestone"),
+            )
+        )
     result.analyzed = ai_ok
     if infos and ai_ok == 0:
-        raise GeminiError("O Gemini não analisou nenhuma foto; confira a chave, a quota e os modelos")
+        raise GeminiError(
+            "O Gemini não analisou nenhuma foto; confira a chave, a quota e os modelos"
+        )
     if not analyzed:
         raise MetadataError("Nenhuma foto utilizável (todas sem data ou ilegíveis)")
 
@@ -152,6 +164,12 @@ def run_pipeline(
     if subtitle:
         album.subtitle = subtitle
     result.in_album = sum(len(p.images) for s in album.sections for p in s.pages)
-    render(album, output, theme=theme, page_size=page_size,
-           include_timeline=include_timeline, fonts_dir=fonts_dir)
+    render(
+        album,
+        output,
+        theme=theme,
+        page_size=page_size,
+        include_timeline=include_timeline,
+        fonts_dir=fonts_dir,
+    )
     return result

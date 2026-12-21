@@ -41,13 +41,28 @@ Fotos baixadas e análises do Gemini ficam em `cache/` (`CACHE_DIR`). Repetir o 
 - Backlog: [docs/TASKS.md](docs/TASKS.md)
 - Setup (Google Cloud e Gemini): [docs/SETUP.md](docs/SETUP.md)
 
-## Desenvolvimento
+## Testes e qualidade
 
 ```bash
-pytest                                   # 130+ testes, sem rede
+pip install -r requirements-dev.txt
+pytest --cov=photo_buck_babe     # ~150 testes, sem rede; cobertura ~97%
+ruff check src tests scripts && ruff format --check src tests scripts
 python scripts/make_sample_album.py exemplo.pdf pastel_pink a4   # PDF de exemplo
 ```
 
-O WeasyPrint precisa do Pango instalado no sistema (veja docs/SETUP.md).
+**E2E real** (Drive + Gemini de verdade, gasta quota): crie uma pasta no Drive com poucas fotos, rode `photo-buck-babe auth` e então:
 
-Status: Épicos 1 a 7 concluídos. Falta o Épico 8 (qualidade e documentação final).
+```bash
+E2E_FOLDER_ID=<id_da_pasta> E2E_BIRTH=2023-01-01 E2E_KEEP=e2e.pdf pytest tests/e2e -s
+```
+
+Sem `E2E_FOLDER_ID` esse teste é pulado. O WeasyPrint precisa do Pango no sistema (veja docs/SETUP.md).
+
+## Segurança
+
+- `.env`, `credentials.json` e `token.json` estão no `.gitignore`; o token é salvo com permissão `0600`.
+- O acesso ao Drive é somente leitura.
+- Fotos vão ao Gemini reduzidas e sem EXIF/GPS. Coordenadas só viram texto se você plugar um geocoder.
+- Todo texto vindo do usuário ou da IA é escapado antes de entrar no HTML do PDF.
+
+Status: todos os épicos do backlog (1 a 8) implementados. Falta validar com o Drive e o Gemini reais (E2E).

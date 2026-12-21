@@ -76,7 +76,13 @@ def fake_downloader(monkeypatch):
 
 
 def raw(id_, name, mime="image/jpeg", md5=MD5):
-    return {"id": id_, "name": name, "mimeType": mime, "size": str(len(CONTENT)), "md5Checksum": md5}
+    return {
+        "id": id_,
+        "name": name,
+        "mimeType": mime,
+        "size": str(len(CONTENT)),
+        "md5Checksum": md5,
+    }
 
 
 def connector(pages, **kw):
@@ -85,7 +91,10 @@ def connector(pages, **kw):
 
 def test_list_paginates_and_filters_unsupported():
     pages = {
-        "first": {"files": [raw("a", "1.jpg"), raw("b", "2.gif", "image/gif")], "nextPageToken": "t2"},
+        "first": {
+            "files": [raw("a", "1.jpg"), raw("b", "2.gif", "image/gif")],
+            "nextPageToken": "t2",
+        },
         "t2": {"files": [raw("c", "3.png", "image/png")]},
     }
     c = connector(pages)
@@ -153,3 +162,56 @@ def test_heic_converted_to_jpg(tmp_path, monkeypatch):
     p = connector({}).download_file(f, tmp_path)
     assert p.suffix == ".jpg" and p.read_bytes() == b"jpg"
     assert [x.name for x in tmp_path.iterdir()] == [p.name]  # original removido
+
+
+def test_real_heic_conversion_keeps_image(tmp_path):
+    pytest.importorskip("pillow_heif")
+    from PIL import Image
+    from pillow_heif import register_heif_opener
+
+    register_heif_opener()
+    src, dst = tmp_path / "a.heic", tmp_path / "a.jpg"
+    Image.new("RGB", (64, 48), (200, 100, 50)).save(src)
+    dc.convert_heic_to_jpg(src, dst)
+    with Image.open(dst) as im:
+        assert im.format == "JPEG" and im.size == (64, 48)
+
+
+def test_corrupt_heic_raises_and_leaves_no_output(tmp_path):
+    src, dst = tmp_path / "a.heic", tmp_path / "a.jpg"
+    src.write_bytes(b"lixo")
+    with pytest.raises(GoogleDriveError):
+        dc.convert_heic_to_jpg(src, dst)
+    assert not dst.exists()
+
+
+def test_network_errors_are_retried_then_reported(tmp_path):
+    calls = []
+
+    class Flaky:
+        def files(self):
+            return self
+
+        def list(self, **kw):
+            def run():
+                calls.append(1)
+                raise TimeoutError("sem rede")
+
+            return FakeRequest(run)
+
+    c = DriveConnector(Flaky(), max_retries=2, sleep=lambda s: None)
+    with pytest.raises(GoogleDriveError, match="sem rede"):
+        c.list_images("pasta")
+    assert len(calls) == 3
+
+
+def test_from_settings_builds_service(monkeypatch):
+    from photo_buck_babe.config import load_settings
+
+    monkeypatch.setattr(dc, "get_credentials", lambda a, b: "creds")
+    seen = {}
+    monkeypatch.setattr(
+        dc, "build", lambda *a, **kw: seen.update(args=a, kw=kw) or SimpleNamespace()
+    )
+    assert isinstance(DriveConnector.from_settings(load_settings("nao-existe.env")), DriveConnector)
+    assert seen["args"] == ("drive", "v3") and seen["kw"]["credentials"] == "creds"

@@ -50,7 +50,10 @@ def test_resolve_priority_and_fallback(caplog):
 
 def test_age_months_and_labels():
     birth = datetime(2023, 1, 31, tzinfo=UTC)
-    f = lambda d: dates.age_label(birth, datetime(*d, tzinfo=UTC))
+
+    def f(d):
+        return dates.age_label(birth, datetime(*d, tzinfo=UTC))
+
     assert f((2023, 1, 20)) == "Antes do nascimento"
     assert f((2023, 2, 15)) == "Recém-nascido"
     assert f((2023, 3, 31)) == "2 Meses"
@@ -61,11 +64,17 @@ def test_age_months_and_labels():
 
 def test_format_age():
     birth = datetime(2023, 1, 10, tzinfo=UTC)
-    f = lambda *d: dates.format_age(birth, datetime(*d, tzinfo=UTC))
+
+    def f(*d):
+        return dates.format_age(birth, datetime(*d, tzinfo=UTC))
+
     assert f(2023, 1, 10) == "0 dias"
     assert f(2023, 1, 11) == "1 dia"
     assert f(2023, 1, 24) == "2 semanas"
     assert f(2023, 4, 24) == "3 meses e 2 semanas"
     assert f(2023, 2, 10) == "1 mês"
     assert f(2022, 1, 1) == "antes do nascimento"
-    assert dates.format_age(datetime(2023, 1, 31, tzinfo=UTC), datetime(2023, 3, 31, tzinfo=UTC)) == "2 meses"
+    assert (
+        dates.format_age(datetime(2023, 1, 31, tzinfo=UTC), datetime(2023, 3, 31, tzinfo=UTC))
+        == "2 meses"
+    )

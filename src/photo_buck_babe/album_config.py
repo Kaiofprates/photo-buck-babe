@@ -17,8 +17,17 @@ from .pdf_themes import PAGE_SIZES, THEMES, Theme
 HEX_RE = re.compile(r"#[0-9a-fA-F]{6}")
 COLOR_KEYS = {"bg", "cover_bg", "section_bg", "accent", "text", "muted"}
 KNOWN_KEYS = {
-    "baby_name", "birth_date", "folder_id", "output", "theme", "page_size",
-    "title", "colors", "fonts_dir", "include_timeline", "max_images",
+    "baby_name",
+    "birth_date",
+    "folder_id",
+    "output",
+    "theme",
+    "page_size",
+    "title",
+    "colors",
+    "fonts_dir",
+    "include_timeline",
+    "max_images",
 }
 
 
@@ -52,7 +61,7 @@ class AlbumConfig:
     include_timeline: bool = True
     max_images: int | None = None
 
-    def merged(self, **overrides: Any) -> "AlbumConfig":
+    def merged(self, **overrides: Any) -> AlbumConfig:
         """Aplica valores da linha de comando (ignora os None) por cima do arquivo."""
         return replace(self, **{k: v for k, v in overrides.items() if v is not None})
 
@@ -65,14 +74,18 @@ class AlbumConfig:
     def require(self, *names: str) -> None:
         missing = [n for n in names if not getattr(self, n)]
         if missing:
-            raise ConfigError(f"Faltando: {', '.join(missing)} (via opção ou arquivo de configuração)")
+            raise ConfigError(
+                f"Faltando: {', '.join(missing)} (via opção ou arquivo de configuração)"
+            )
 
 
 def validate(cfg: AlbumConfig) -> AlbumConfig:
     if cfg.theme not in THEMES:
         raise ConfigError(f"Tema desconhecido: {cfg.theme!r}. Opções: {', '.join(THEMES)}")
     if cfg.page_size not in PAGE_SIZES:
-        raise ConfigError(f"Formato desconhecido: {cfg.page_size!r}. Opções: {', '.join(PAGE_SIZES)}")
+        raise ConfigError(
+            f"Formato desconhecido: {cfg.page_size!r}. Opções: {', '.join(PAGE_SIZES)}"
+        )
     for key, val in cfg.colors.items():
         if key not in COLOR_KEYS:
             raise ConfigError(f"Cor desconhecida: {key!r}. Opções: {', '.join(sorted(COLOR_KEYS))}")
@@ -102,7 +115,15 @@ def load_album_config(path: str | Path | None) -> AlbumConfig:
         raise ConfigError(f"Chaves desconhecidas em {p.name}: {', '.join(sorted(unknown))}")
 
     kwargs: dict[str, Any] = {}
-    for key in ("baby_name", "folder_id", "theme", "page_size", "title", "include_timeline", "max_images"):
+    for key in (
+        "baby_name",
+        "folder_id",
+        "theme",
+        "page_size",
+        "title",
+        "include_timeline",
+        "max_images",
+    ):
         if key in data:
             kwargs[key] = data[key]
     if "birth_date" in data:

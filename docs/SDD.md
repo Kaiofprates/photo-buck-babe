@@ -206,7 +206,7 @@ O tom deve ser terno e voltado para a construção de memórias duradouras.
 As configurações sensíveis e parâmetros de comportamento residirão no `.env`. A leitura não deve depender de bibliotecas externas complexas (podendo ser feita via `python-dotenv` ou parsing manual similar ao projeto de referência).
 
 ```env
-GEMINI_API_KEY=AIzaSyA0JkqROARH6Of2nr7-luzjba7Ww1UBMSA
+GEMINI_API_KEY=your-gemini-api-key
 GOOGLE_DRIVE_CREDENTIALS_PATH=credentials.json # Opcional, dependendo da estratégia de auth
 DEFAULT_THEME=pastel_blue
 MAX_IMAGES_PER_ALBUM=100

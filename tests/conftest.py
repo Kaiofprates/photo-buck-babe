@@ -2,7 +2,6 @@
 
 import random
 from datetime import datetime, timedelta, timezone
-from types import SimpleNamespace
 
 import pytest
 from PIL import Image
@@ -23,8 +22,13 @@ class FakeConnector:
 
     def __init__(self, n=40, fail_download=(), start=datetime(2023, 1, 12, tzinfo=timezone.utc)):
         self.files = [
-            DriveFile(id=f"f{i:03d}", name=f"foto{i}.jpg", mime_type="image/jpeg", md5=f"m{i}",
-                      modified_time=(start + timedelta(days=i * 5)).strftime("%Y-%m-%dT%H:%M:%SZ"))
+            DriveFile(
+                id=f"f{i:03d}",
+                name=f"foto{i}.jpg",
+                mime_type="image/jpeg",
+                md5=f"m{i}",
+                modified_time=(start + timedelta(days=i * 5)).strftime("%Y-%m-%dT%H:%M:%SZ"),
+            )
             for i in range(n)
         ]
         self.fail_download = set(fail_download)
@@ -60,8 +64,14 @@ class FakeAnalyzer:
         if self.fail_all or any(x in str(path) for x in self.fail_paths):
             raise GeminiError("sem quota")
         n = int(str(path).split("f")[-1].split(".")[0])
-        return {"caption": f"Legenda {n}", "milestone": "primeiro sorriso" if n == 20 else None,
-                "quality": 5 + n % 5, "description": "", "context": "", "estimated_age_months": None}
+        return {
+            "caption": f"Legenda {n}",
+            "milestone": "primeiro sorriso" if n == 20 else None,
+            "quality": 5 + n % 5,
+            "description": "",
+            "context": "",
+            "estimated_age_months": None,
+        }
 
     def generate_section_intro(self, period, highlights, baby_name="o bebê"):
         return f"{baby_name}: {period}"

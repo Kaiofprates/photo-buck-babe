@@ -36,8 +36,9 @@ GPS_SP = {
 
 
 def test_full_exif(tmp_path):
-    p = make_jpeg(tmp_path / "a.jpg", date="2023:05:10 12:00:00", offset="-03:00",
-                  gps=GPS_SP, model="Pixel 7")
+    p = make_jpeg(
+        tmp_path / "a.jpg", date="2023:05:10 12:00:00", offset="-03:00", gps=GPS_SP, model="Pixel 7"
+    )
     info = extract_exif(p, drive_id="a", geocoder=lambda la, lo: "São Paulo, SP")
     assert info.date_taken == datetime(2023, 5, 10, 15, tzinfo=timezone.utc)
     assert info.date_source == "exif"
@@ -57,7 +58,9 @@ def test_geocoder_failure_is_not_fatal(tmp_path):
     def boom(la, lo):
         raise RuntimeError("offline")
 
-    info = extract_exif(make_jpeg(tmp_path / "a.jpg", date="2023:05:10 12:00:00", gps=GPS_SP), geocoder=boom)
+    info = extract_exif(
+        make_jpeg(tmp_path / "a.jpg", date="2023:05:10 12:00:00", gps=GPS_SP), geocoder=boom
+    )
     assert info.location is None
 
 
@@ -94,7 +97,11 @@ def test_not_an_image_raises(tmp_path):
 
 
 def test_gps_zero_and_garbage_ignored():
-    zero = {**GPS_SP, ExifTags.GPS.GPSLatitude: (0.0, 0.0, 0.0), ExifTags.GPS.GPSLongitude: (0.0, 0.0, 0.0)}
+    zero = {
+        **GPS_SP,
+        ExifTags.GPS.GPSLatitude: (0.0, 0.0, 0.0),
+        ExifTags.GPS.GPSLongitude: (0.0, 0.0, 0.0),
+    }
     assert extract_gps(zero) is None
     assert extract_gps({ExifTags.GPS.GPSLatitude: "lixo"}) is None
     assert extract_gps({}) is None

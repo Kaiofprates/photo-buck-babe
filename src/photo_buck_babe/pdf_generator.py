@@ -61,7 +61,9 @@ def _fonts_css(fonts_dir: Path | None) -> str:
     rules = []
     for f in sorted(fonts_dir.iterdir()):
         if f.suffix.lower() in {".ttf", ".otf"}:
-            rules.append(f'@font-face {{ font-family: "{f.stem}"; src: url("{f.resolve().as_uri()}"); }}')
+            rules.append(
+                f'@font-face {{ font-family: "{f.stem}"; src: url("{f.resolve().as_uri()}"); }}'
+            )
     return "\n".join(rules)
 
 
@@ -73,7 +75,8 @@ def _scale_pt(css: str, factor: float) -> str:
 def build_css(theme: Theme, width: int, height: int, fonts_dir: Path | None = None) -> str:
     m = round(min(width, height) * 0.06)  # margem proporcional ao formato
     scale = max(1.0, min(width, height) / 210)  # A4 = 1x; 30x30 cm = ~1.4x
-    return _scale_pt(f"""
+    return _scale_pt(
+        f"""
 {_fonts_css(fonts_dir)}
 @page {{ size: {width}mm {height}mm; margin: 0; }}
 * {{ box-sizing: border-box; }}
@@ -134,7 +137,9 @@ h1, h2, h3 {{ font-family: {theme.heading_font}; font-weight: normal; margin: 0;
 .entry .when {{ width: 42mm; font-size: 9.5pt; color: {theme.muted}; }}
 .entry .what {{ flex: 1; font-size: 13pt; }}
 .entry .age {{ font-size: 9.5pt; color: {theme.accent}; }}
-""", scale)
+""",
+        scale,
+    )
 
 
 # ---- templates de página ---------------------------------------------------
@@ -176,7 +181,7 @@ def letter_page(album: AlbumModel) -> str:
     paragraphs = "".join(f"<p>{esc(p)}</p>" for p in album.intro_text.split("\n") if p.strip())
     return (
         '<section class="page letter centered">'
-        f"<h2>Para {esc(album.baby_name)}</h2><div class=\"rule\"></div>{paragraphs}"
+        f'<h2>Para {esc(album.baby_name)}</h2><div class="rule"></div>{paragraphs}'
         "</section>"
     )
 
@@ -198,7 +203,9 @@ def _hero_page(store: ImageStore, page: PageLayout) -> str | None:
         return None
     tag = f'<span class="tag">{esc(img.milestone)}</span>' if img.milestone else ""
     text = page.page_text or img.caption
-    return f'<section class="page hero">{frame}<div class="caption">{tag}{esc(text)}</div></section>'
+    return (
+        f'<section class="page hero">{frame}<div class="caption">{tag}{esc(text)}</div></section>'
+    )
 
 
 def _is_portrait(store: ImageStore, img: AnalyzedImage) -> bool:
@@ -331,14 +338,16 @@ def render(
     album: AlbumModel,
     output_path: str | Path,
     *,
-    theme: "str | Theme" = "pastel_blue",
+    theme: str | Theme = "pastel_blue",
     page_size: str = "square_30",
     include_timeline: bool = True,
     fonts_dir: str | Path | None = None,
     generated_on: datetime | None = None,
 ) -> bool:
     """Contrato do SDD: gera o PDF e devolve True; levanta PDFGenerationError em falha."""
-    theme_obj = theme if isinstance(theme, Theme) else get_theme(theme)  # ConfigError antes de qualquer trabalho
+    theme_obj = (
+        theme if isinstance(theme, Theme) else get_theme(theme)
+    )  # ConfigError antes de qualquer trabalho
     size = get_page_size(page_size)
     if not album.sections:
         raise PDFGenerationError("Álbum sem fotos: nada para renderizar")
@@ -364,7 +373,7 @@ def render(
             HTML(string=doc, base_url=tmp).write_pdf(str(out))
     except PDFGenerationError:
         raise
-    except Exception as exc:  # noqa: BLE001 - WeasyPrint levanta vários tipos
+    except Exception as exc:
         out.unlink(missing_ok=True)
         raise PDFGenerationError(f"Falha ao gerar o PDF: {exc}") from exc
     logger.info("PDF gerado: %s", out)

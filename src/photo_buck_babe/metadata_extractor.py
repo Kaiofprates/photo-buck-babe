@@ -3,8 +3,8 @@
 from __future__ import annotations
 
 import logging
+from collections.abc import Callable
 from pathlib import Path
-from typing import Callable, Optional
 
 from PIL import ExifTags, Image, UnidentifiedImageError
 
@@ -17,7 +17,7 @@ logger = logging.getLogger(__name__)
 # Orientações EXIF que giram a imagem 90°: largura e altura trocam.
 _ROTATED = {5, 6, 7, 8}
 
-Geocoder = Callable[[float, float], Optional[str]]
+Geocoder = Callable[[float, float], str | None]
 
 
 def _gps_to_decimal(values, ref) -> float | None:
@@ -34,8 +34,12 @@ def _gps_to_decimal(values, ref) -> float | None:
 def extract_gps(gps_ifd: dict) -> tuple[float, float] | None:
     """Converte o IFD de GPS do EXIF em (latitude, longitude) decimais."""
     try:
-        lat = _gps_to_decimal(gps_ifd[ExifTags.GPS.GPSLatitude], gps_ifd.get(ExifTags.GPS.GPSLatitudeRef))
-        lon = _gps_to_decimal(gps_ifd[ExifTags.GPS.GPSLongitude], gps_ifd.get(ExifTags.GPS.GPSLongitudeRef))
+        lat = _gps_to_decimal(
+            gps_ifd[ExifTags.GPS.GPSLatitude], gps_ifd.get(ExifTags.GPS.GPSLatitudeRef)
+        )
+        lon = _gps_to_decimal(
+            gps_ifd[ExifTags.GPS.GPSLongitude], gps_ifd.get(ExifTags.GPS.GPSLongitudeRef)
+        )
     except KeyError:
         return None
     if lat is None or lon is None or not (-90 <= lat <= 90 and -180 <= lon <= 180):
@@ -95,12 +99,17 @@ def extract_exif(
         if geocoder:
             try:
                 location = geocoder(lat, lon)
-            except Exception as exc:  # noqa: BLE001 - geocoder é código do usuário
+            except Exception as exc:
                 logger.warning("Geocoding falhou para %s: %s", name, exc)
 
-    camera = " ".join(
-        str(p).strip() for p in (exif.get(ExifTags.Base.Make), exif.get(ExifTags.Base.Model)) if p
-    ) or None
+    camera = (
+        " ".join(
+            str(p).strip()
+            for p in (exif.get(ExifTags.Base.Make), exif.get(ExifTags.Base.Model))
+            if p
+        )
+        or None
+    )
 
     return ImageInfo(
         file_path=str(path),

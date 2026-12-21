@@ -8,8 +8,9 @@ import logging
 import random
 import re
 import time
+from collections.abc import Callable
 from pathlib import Path
-from typing import Any, Callable
+from typing import Any
 
 from google import genai
 from google.genai import errors as genai_errors
@@ -122,7 +123,7 @@ class GeminiAnalyzer:
         self._last_call: float | None = None
 
     @classmethod
-    def from_settings(cls, settings: Settings) -> "GeminiAnalyzer":
+    def from_settings(cls, settings: Settings) -> GeminiAnalyzer:
         client = genai.Client(api_key=settings.require_gemini_key())
         return cls(
             client,
@@ -191,7 +192,7 @@ class GeminiAnalyzer:
         if not photos:
             return []
         listing = "\n".join(
-            f'- id={p["id"]} | {p.get("date", "")} | {p.get("description", "")}' for p in photos
+            f"- id={p['id']} | {p.get('date', '')} | {p.get('description', '')}" for p in photos
         )
         text = self._generate(
             self._text_model, [GROUPING_PROMPT.format(photos=listing)], json_output=True
