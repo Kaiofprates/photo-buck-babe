@@ -130,3 +130,20 @@ def test_rendered_pdf_has_expected_pages_and_size(album, tmp_path):
     assert len(reader.pages) == 14
     w, h = (float(x) for x in reader.pages[0].mediabox[2:])
     assert (round(w / 72 * 25.4), round(h / 72 * 25.4)) == (210, 297)
+
+
+def test_timeline_includes_thumbnails_and_age_badges(album, tmp_path):
+    _, doc = page_count(album, tmp_path)
+    assert 'class="tl-spine"' in doc
+    assert 'class="tl-thumb"' in doc
+    assert 'class="tl-age-badge"' in doc
+
+
+def test_divider_avoids_repeating_title_and_age_period(album):
+    # Recém-nascido tem title == age_period; só deve mostrar "Capítulo 01" no eyebrow.
+    html_nb = pg.divider_page(album.sections[0], chapter_index=1)
+    assert "Capítulo 01" in html_nb
+    assert "Capítulo 01  ·  Recém-nascido" not in html_nb
+    # Com 1 Mês tem age_period distinto ("1 Mês"), então aparece no eyebrow.
+    html_m1 = pg.divider_page(album.sections[1], chapter_index=2)
+    assert "Capítulo 02  ·  1 Mês" in html_m1

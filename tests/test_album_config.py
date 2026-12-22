@@ -5,7 +5,7 @@ import pytest
 
 from photo_buck_babe.album_config import AlbumConfig, load_album_config, parse_birth_date
 from photo_buck_babe.exceptions import ConfigError
-from photo_buck_babe.pdf_themes import Theme
+from photo_buck_babe.pdf_themes import THEMES, Theme
 
 
 def write(tmp_path, name, text):
@@ -76,7 +76,11 @@ def test_custom_colors_resolve_to_theme(tmp_path):
         write(tmp_path, "a.yaml", "theme: cream\ncolors: {accent: '#112233'}\n")
     )
     theme = cfg.resolve_theme()
-    assert isinstance(theme, Theme) and theme.accent == "#112233" and theme.bg == "#fffdf8"
+    assert (
+        isinstance(theme, Theme)
+        and theme.accent == "#112233"
+        and theme.bg == THEMES["cream"].bg
+    )
     assert load_album_config(None).resolve_theme() == "pastel_blue"
 
 
