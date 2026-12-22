@@ -1,0 +1,14 @@
+# Copie para album.yaml e use: photo-buck-babe build --config album.yaml
+baby_name: Helena
+birth_date: 2023-01-10          # AAAA-MM-DD
+folder_id: 1AbCdEfGhIjKlMnOpQrStUvWxYz   # ID da pasta no Drive (final da URL)
+output: output/helena.pdf
+title: Álbum de memórias        # subtítulo da capa
+theme: pastel_pink              # pastel_blue | pastel_pink | pastel_green | cream
+page_size: square_30            # a4 | a4_landscape | square_30 | square_21
+include_timeline: true
+max_images: 80
+# colors:                       # opcional: sobrescreve cores do tema (#RRGGBB)
+#   accent: "#9d4edd"
+#   cover_bg: "#f3e8ff"
+# fonts_dir: fonts              # pasta com .ttf/.otf (o nome do arquivo é o nome da fonte)

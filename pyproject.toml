@@ -1,0 +1,44 @@
+[build-system]
+requires = ["setuptools>=68"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "photo-buck-babe"
+version = "0.1.0"
+description = "Gera álbuns de fotos de bebê em PDF a partir do Google Drive, com legendas via Gemini."
+readme = "README.md"
+requires-python = ">=3.10"
+dependencies = [
+    "google-api-python-client>=2.100",
+    "google-auth-httplib2>=0.2",
+    "google-auth-oauthlib>=1.2",
+    "google-genai>=1.0.0",
+    "pillow>=10.0",
+    "pillow-heif>=0.16",
+    "weasyprint>=62",
+    "pydantic>=2.5",
+    "python-dotenv>=1.0",
+    "tqdm>=4.66",
+    "click>=8.1",
+    "pyyaml>=6.0",
+]
+
+[project.optional-dependencies]
+dev = ["pytest>=8", "pytest-cov>=5", "ruff>=0.5", "pypdf>=4.0"]
+
+[project.scripts]
+photo-buck-babe = "photo_buck_babe.cli:main"
+
+[tool.setuptools.packages.find]
+where = ["src"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+pythonpath = ["src"]
+
+[tool.ruff]
+line-length = 100
+target-version = "py310"
+
+[tool.ruff.lint]
+select = ["E", "F", "I", "UP", "B", "RUF100"]
